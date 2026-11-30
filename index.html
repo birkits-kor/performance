@@ -559,14 +559,27 @@
     .nav-btn.active { color: var(--blue); background: var(--blue-soft); font-weight: 800; }
 
     #content[hidden], #calculatorPanel[hidden] { display: none; }
-    .calculator-card { padding: 22px; border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
-    .calculator-card h2 { margin: 0 0 7px; font-size: 21px; }
-    .calculator-card p { margin: 0 0 16px; color: var(--muted); line-height: 1.55; }
+    .shell.calculator-open {
+      width: min(100%, 1280px);
+      display: grid;
+      grid-template-rows: minmax(0, 1fr);
+      height: 100vh;
+      height: 100dvh;
+      min-height: 0;
+      padding: env(safe-area-inset-top) 8px calc(78px + env(safe-area-inset-bottom));
+    }
+    .calculator-open .topbar { display: none; }
+    #calculatorPanel { min-height: 0; grid-template-rows: auto minmax(0, 1fr); gap: 4px; }
+    .calculator-actions { display: flex; justify-content: flex-end; }
     .calculator-link {
-      display: inline-flex; align-items: center; min-height: 44px; padding: 9px 15px;
-      border-radius: 12px; background: var(--blue); color: #fff; font-weight: 750; text-decoration: none;
+      display: inline-flex; align-items: center; min-height: 36px; padding: 6px 9px;
+      color: var(--blue); font-size: 13px; font-weight: 750; text-underline-offset: 3px;
     }
     .calculator-link:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+    .calculator-frame {
+      display: block; width: 100%; height: 100%; min-height: 0;
+      border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface);
+    }
 
     @media (min-width: 700px) {
       .shell { padding-left: 22px; padding-right: 22px; }
@@ -599,12 +612,11 @@
       <div class="skeleton"></div>
       <div class="skeleton"></div>
     </main>
-    <main id="calculatorPanel" aria-labelledby="calculatorTitle" hidden>
-      <section class="calculator-card">
-        <h2 id="calculatorTitle">주문별 손익 계산기</h2>
-        <p>판매가, 수수료와 비용을 입력해 주문별 예상손익을 확인할 수 있습니다.</p>
-        <a class="calculator-link" href="https://birkits-order-profit-calculator.wooong198.chatgpt.site/" target="_blank" rel="noopener noreferrer">계산기 열기</a>
-      </section>
+    <main id="calculatorPanel" aria-label="주문별 손익 계산기" hidden>
+      <div class="calculator-actions">
+        <a class="calculator-link" id="calculatorLink" href="https://birkits-order-profit-calculator.wooong198.chatgpt.site/" target="_blank" rel="noopener noreferrer">새 탭에서 열기</a>
+      </div>
+      <iframe class="calculator-frame" id="calculatorFrame" title="버킷츠 주문별 손익 계산기"></iframe>
     </main>
   </div>
 
@@ -631,6 +643,9 @@
 
     const content = document.getElementById('content');
     const calculatorPanel = document.getElementById('calculatorPanel');
+    const calculatorFrame = document.getElementById('calculatorFrame');
+    const calculatorLink = document.getElementById('calculatorLink');
+    const shell = document.querySelector('.shell');
     const appTitle = document.getElementById('appTitle');
     const updatedAt = document.getElementById('updatedAt');
     const refreshButton = document.getElementById('refreshButton');
@@ -808,9 +823,14 @@
 
     function render() {
       const showCalculator = state.page === 'calculator';
+      shell.classList.toggle('calculator-open', showCalculator);
       calculatorPanel.hidden = !showCalculator;
       content.hidden = showCalculator;
-      if (showCalculator || !state.data) return;
+      if (showCalculator) {
+        if (!calculatorFrame.hasAttribute('src')) calculatorFrame.src = calculatorLink.href;
+        return;
+      }
+      if (!state.data) return;
       if (state.page === 'profit') content.innerHTML = renderProfitPage();
       else if (state.page === 'ads') content.innerHTML = renderAdsPage();
       else if (state.page === 'stores') content.innerHTML = renderStoresPage();
